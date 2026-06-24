@@ -1,0 +1,175 @@
+class Node:
+    def __init__(self, content):
+        self.left: Node = None   
+        self.right: Node = None
+        self.content: str = content
+    
+class Tree:
+    def __init__(self):
+        self.root: Node = None
+    
+    def add(self, content, root=None):
+        if self.root is None:
+            self.root = Node(content)
+            return
+        
+        if root is None:
+            root = self.root
+        
+        if content > root.content:
+            if (root.right is None):
+                root.right = Node(content)
+            else:
+                self.add(content, root.right)
+        else:
+            if (root.left is None):
+                root.left = Node(content)
+            else:
+                self.add(content, root.left)
+    
+    def search(self, content, root=None):
+        if root is None:
+            root = self.root
+            
+        if root is None:
+            return False
+            
+        if content == root.content:
+            return True
+        elif content < root.content:
+            if root.left is not None:
+                return self.search(content, root.left)
+        else:
+            if root.right is not None:
+                return self.search(content, root.right)
+                
+        return False
+
+    def printTreeInOrder(self, root=None):
+        if root is None:
+            root = self.root
+            if root is None:
+                return
+        
+        if root.left is not None:
+            self.printTreeInOrder(root.left)
+            
+        print(f" Active Flight: {root.content}")
+            
+        if root.right is not None:
+            self.printTreeInOrder(root.right)
+
+    def printPreOrder(self, root=None):
+        if root is None:
+            root = self.root
+            if root is None: return
+        
+        print(f" Flight: {root.content}")
+        if root.left: self.printPreOrder(root.left)
+        if root.right: self.printPreOrder(root.right)
+
+    def printPostOrder(self, root=None):
+        if root is None:
+            root = self.root
+            if root is None: return
+        
+        if root.left: self.printPostOrder(root.left)
+        if root.right: self.printPostOrder(root.right)
+        print(f" Flight: {root.content}")
+
+    def remove(self, content):
+        self.root = self._remove_node(self.root, content)
+
+    def _remove_node(self, root, content):
+        if root is None:
+            return root
+
+        if content < root.content:
+            root.left = self._remove_node(root.left, content)
+        elif content > root.content:
+            root.right = self._remove_node(root.right, content)
+        else:
+            if root.left is None:
+                return root.right
+            elif root.right is None:
+                return root.left
+
+            successor = root.right
+            while successor.left:
+                successor = successor.left
+            
+            root.content = successor.content
+            root.right = self._remove_node(root.right, successor.content)
+
+        return root
+
+# --- RADAR INTERFACE ---
+
+radar = Tree()
+
+# Initial load: Aircraft already detected in the sector
+initial_flights = ["TAM4321", "AZU1234", "GLO9876", "TAP0011", "ARG4455", "AFR098"]
+for flight in initial_flights:
+    radar.add(flight)
+
+while True:
+    print("\n" + "="*45)
+    print("   RADAR SYSTEM - AIR TRAFFIC CONTROL")
+    print("="*45)
+    print("1. Detect Aircraft Entry (Add)")
+    print("2. Register Aircraft Exit/Landing (Remove)")
+    print("3. Track Flight Code/Callsign (Search)")
+    print("4. Monitoring Panel (In-Order)")
+    print("5. Diagnostic Status Report (Pre/Post Order)")
+    print("6. Shut Down Control Tower")
+    print("="*45)
+    
+    option = input("Select controller action: ")
+
+    if option == "1":
+        flight = input("Enter flight code (e.g., AZU1234): ").strip().upper()
+        if flight:
+            if radar.search(flight):
+                print(f" Alert: Flight {flight} is already being monitored in this sector!")
+            else:
+                radar.add(flight)
+                print(f" Flight {flight} successfully entered into the radar.")
+        else:
+            print(" Invalid code.")
+
+    elif option == "2":
+        flight = input("Enter the code of the flight leaving the sector: ").strip().upper()
+        if radar.search(flight):
+            radar.remove(flight)
+            print(f"🛰️ Flight {flight} transferred/landed. Removed from local radar.")
+        else:
+            print(f" Error: Flight {flight} not identified in this airspace.")
+
+    elif option == "3":
+        flight = input("Search flight on radar: ").strip().upper()
+        if radar.search(flight):
+            print(f" [ACTIVE SIGNAL] Flight {flight} is in our control sector.")
+        else:
+            print(f" [NO SIGNAL] Flight {flight} is not in this region of the map.")
+
+    elif option == "4":
+        print("\n--- AIRCRAFT IN LOCAL AIRSPACE ---")
+        if radar.root is None:
+            print("Clear skies. No aircraft in the sector.")
+        else:
+            radar.printTreeInOrder()
+
+    elif option == "5":
+        if radar.root is None:
+            print("No radar data available.")
+        else:
+            print("\n--- Primary Scan (Pre-Order) ---")
+            radar.printPreOrder()
+            print("\n--- Secondary Scan (Post-Order) ---")
+            radar.printPostOrder()
+
+    elif option == "6":
+        print("Shutting down tower systems... Control transferred to headquarters.")
+        break
+    else:
+        print(" Invalid command code!")
